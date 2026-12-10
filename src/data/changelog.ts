@@ -16,6 +16,10 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "修改部份卡片資料",
   },
   {
+    date: "2026-12-07",
+    title: "修改部份卡片資料",
+  },
+  {
     date: "2026-11-29",
     title: "修改部份卡片資料",
   },
