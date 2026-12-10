@@ -547,7 +547,7 @@ export const DATA_META = {
   gameVer: "3.5.0L",
   pack: "第６彈 古幻相剋の八象",
   gameDate: "2026-11-25",
-  dataDate: "2026-12-08",
+  dataDate: "2026-12-10",
   appVer: "1.1.6",
   appDate: "2026-11-28",
 } as const;
@@ -1894,10 +1894,15 @@ function parseKokouMax(desc: string): number | null {
 
 function pickKokouSplitLabel(items: CardEffect[], expected: number | null): string | null {
   const counts = new Map<string, number>();
-  for (const item of items) counts.set(item.label, (counts.get(item.label) ?? 0) + 1);
+  const firstAt = new Map<string, number>();
+  items.forEach((item, index) => {
+    counts.set(item.label, (counts.get(item.label) ?? 0) + 1);
+    if (!firstAt.has(item.label)) firstAt.set(item.label, index);
+  });
+  // 同次數時用資料出現次序，唔用字順。否則後半段效果（如投槍ダメージ）會搶先，令各劍武力錯位。
   const ranked = [...counts.entries()]
     .filter(([label]) => label !== "特殊効果")
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    .sort((a, b) => b[1] - a[1] || (firstAt.get(a[0]) ?? 0) - (firstAt.get(b[0]) ?? 0));
   if (expected) {
     const exact = ranked.find(([, n]) => n === expected);
     if (exact) return exact[0];
