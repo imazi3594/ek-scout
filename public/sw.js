@@ -1,7 +1,7 @@
 const CACHE = "ek-scout-v12";
 const NETWORK_TIMEOUT = 8000;
 const REVALIDATE_TIMEOUT = 8000;
-const UPDATE_AFTER_MS = 10_000;
+const OPEN_BUDGET_MS = 8000;
 
 const PRECACHE = [
   "index.html",
@@ -222,25 +222,12 @@ async function notify(data) {
 }
 
 let refreshing = null;
-let openedAt = 0;
-let updateTimer = null;
 let forceUpdate = false;
-
-function scheduleUpdate() {
-  openedAt = Date.now();
-  if (updateTimer) clearTimeout(updateTimer);
-  updateTimer = setTimeout(() => {
-    updateTimer = null;
-    if (self.navigator.onLine === false) return;
-    void revalidate();
-  }, UPDATE_AFTER_MS);
-}
 
 async function doRevalidate() {
   const force = forceUpdate;
   if (force) forceUpdate = false;
   if (!force && self.navigator.onLine === false) return;
-  if (!force && (!openedAt || Date.now() - openedAt < UPDATE_AFTER_MS - 1000)) return;
   const base = self.registration.scope;
   const indexUrl = new URL("index.html", base).href;
   const scopeUrl = new URL("./", base).href;
@@ -313,21 +300,99 @@ self.addEventListener("message", (event) => {
     return;
   }
   if (data.type !== "revalidate") return;
-  const since = Number(data.since || 0);
-  if (data.force) {
-    forceUpdate = true;
-    openedAt = Date.now() - UPDATE_AFTER_MS;
-  } else if (since >= UPDATE_AFTER_MS - 1000) {
-    openedAt = Date.now() - since;
-  }
+  if (data.force) forceUpdate = true;
   event.waitUntil(revalidate());
 });
+
+function signalClient(clientId, data) {
+  const ping = async () => {
+    for (let i = 0; i < 25; i++) {
+      const client = clientId ? await self.clients.get(clientId) : null;
+      if (client) {
+        client.postMessage(data);
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    await notify(data);
+  };
+  return ping();
+}
+
+/** 開 app：有網就先取最新殼。HTML 相同即用現有快取；有新版就先下載程式再回應。逾時或失敗回 null。 */
+async function openLatestShell(budgetMs) {
+  const started = Date.now();
+  const left = () => budgetMs - (Date.now() - started);
+  const base = self.registration.scope;
+  const indexUrl = new URL("index.html", base).href;
+  const scopeUrl = new URL("./", base).href;
+  const old = (await caches.match(indexUrl)) || (await caches.match(scopeUrl)) || (await caches.match(base));
+  const previous = old ? await old.clone().text() : "";
+
+  let html = "";
+  for (const url of [scopeUrl, indexUrl]) {
+    const ms = left();
+    if (ms < 400) break;
+    try {
+      const res = await timeoutFetch(url, ms);
+      if (res && res.ok) {
+        const text = await res.text();
+        if (text && !looksLikeDev(text)) {
+          html = text;
+          break;
+        }
+      }
+    } catch {
+      html = "";
+    }
+  }
+  if (!html) return null;
+  if (previous && shellKey(html) && shellKey(html) === shellKey(previous)) {
+    return htmlResponse(old);
+  }
+
+  const urls = new Set();
+  const attr = /(?:src|href)="([^"]+)"/g;
+  let match;
+  while ((match = attr.exec(html))) {
+    const href = match[1];
+    if (!href || href.startsWith("data:") || href.startsWith("https:") || href.startsWith("http:")) continue;
+    const assetUrl = new URL(href, indexUrl).href;
+    if (new URL(assetUrl).pathname.endsWith("/sw.js")) continue;
+    urls.add(assetUrl);
+  }
+  const needed = [...urls].filter((url) => /\/assets\/.+\.(?:js|css)$/.test(url.split("?")[0]));
+  const ms = left();
+  if (!needed.length || ms < 400) return null;
+
+  const downloaded = [];
+  await Promise.all(
+    [...urls].map(async (url) => {
+      try {
+        const res = await timeoutFetch(url, ms);
+        if (res && res.ok) downloaded.push([url, await materialize(res)]);
+      } catch {
+        /* 個別檔失敗 */
+      }
+    }),
+  );
+  if (!needed.every((url) => downloaded.some(([got]) => got === url))) return null;
+
+  const cache = await caches.open(CACHE);
+  for (const [url, response] of downloaded) await cache.put(url, response);
+  const page = () => new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+  await cache.put(indexUrl, page());
+  await cache.put(base, page());
+  await cache.put(new URL("./", base).href, page());
+  return page();
+}
 
 self.addEventListener("fetch", (event) => {
   if (devMode) return;
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith("/sw.js")) return;
   if (
     url.pathname.startsWith("/@") ||
     url.pathname.startsWith("/src/") ||
@@ -362,21 +427,21 @@ self.addEventListener("fetch", (event) => {
         const offline = self.navigator.onLine === false;
 
         if (navigate) {
-          const fallback = (await cached(event.request).then((hit) => (hit ? htmlResponse(hit) : null))) || (await shell());
-          if (fallback) {
-            scheduleUpdate();
-            return fallback;
+          const fallback =
+            (await cached(event.request).then((hit) => (hit ? htmlResponse(hit) : null))) || (await shell());
+          if (offline) {
+            if (fallback) return fallback;
+            return offlineDocument();
           }
-          if (!offline) {
-            try {
-              const fresh = await timeoutFetch(event.request, REVALIDATE_TIMEOUT);
-              if (fresh && fresh.ok) {
-                scheduleUpdate();
-                return htmlResponse(fresh);
-              }
-            } catch {
-              /* 首次沒有快取 */
-            }
+          try {
+            const fresh = await openLatestShell(OPEN_BUDGET_MS);
+            if (fresh) return fresh;
+          } catch {
+            /* 網絡中斷或逾時 */
+          }
+          if (fallback) {
+            event.waitUntil(signalClient(event.clientId, { type: "degraded" }));
+            return fallback;
           }
           return offlineDocument();
         }

@@ -8,6 +8,19 @@ export type ChangelogEntry = {
 /** 更新日誌：改卡只寫「修改部份卡片資料」（同日一次）；加新卡先列武將名。唔寫技術細節。 */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-16",
+    title: "修改部份卡片資料",
+  },
+  {
+    date: "2026-12-15",
+    title: "修改部份卡片資料",
+  },
+  {
+    date: "2026-12-15",
+    title: "功能調整",
+    features: ["開 app 時有網絡即載入新版，無網或網絡弱則用離線資料"],
+  },
+  {
     date: "2026-12-10",
     title: "修改部份卡片資料",
   },

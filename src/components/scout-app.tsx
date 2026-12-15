@@ -183,37 +183,18 @@ export function ScoutApp() {
 
   useEffect(() => {
     const sync = () => setBrowserOffline(navigator.onLine === false);
-    const UPDATE_AFTER_MS = 10_000;
-    const started = Date.now();
-    let checked = false;
-    let timer = 0;
-    const checkUpdate = () => {
-      if (import.meta.env.DEV || checked || !navigator.onLine || !("serviceWorker" in navigator)) return;
-      if (Date.now() - started < UPDATE_AFTER_MS) return;
-      checked = true;
-      void navigator.serviceWorker.ready.then((reg) => {
-        reg.active?.postMessage({ type: "revalidate", since: Date.now() - started });
-      });
-    };
     const onMessage = (event: MessageEvent) => {
       const type = event.data?.type;
+      if (type === "degraded") setLinkDown(true);
       if (type === "online" || type === "updated") setLinkDown(false);
-    };
-    timer = window.setTimeout(checkUpdate, UPDATE_AFTER_MS);
-    const onOnline = () => {
-      sync();
-      checkUpdate();
     };
     window.addEventListener("online", sync);
     window.addEventListener("offline", sync);
-    window.addEventListener("online", onOnline);
     navigator.serviceWorker?.addEventListener("message", onMessage);
     sync();
     return () => {
-      window.clearTimeout(timer);
       window.removeEventListener("online", sync);
       window.removeEventListener("offline", sync);
-      window.removeEventListener("online", onOnline);
       navigator.serviceWorker?.removeEventListener("message", onMessage);
     };
   }, []);

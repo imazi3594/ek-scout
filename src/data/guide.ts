@@ -111,13 +111,13 @@ export const RYUHA_GROUPS: GuideGroup[] = [
         note: "友軍每次使用計略時，該部隊武力上升。",
         facts: [
           { label: "武力", value: "＋2" },
-          { label: "加成時長", value: "約 7.9C" },
+          { label: "加成時長", value: "約 7.1C" },
         ],
       },
       {
         name: "弐の型　士氣上升速度增加",
         facts: [
-          { label: "上升速度", value: "約 1.66 倍" },
+          { label: "上升速度", value: "約 1.5 倍" },
           { label: "期間總獲", value: "約 2.2 士氣（較平常多約 2）" },
         ],
       },
@@ -223,7 +223,7 @@ export const RYUHA_GROUPS: GuideGroup[] = [
         name: "壱の型　兵種攻城＋弓／鐵砲強化",
         facts: [
           { label: "弓兵", value: "射程延長、走射時間延長" },
-          { label: "鐵砲隊", value: "射程延長；彈藥回復約 −2 秒（約 4 秒回滿）" },
+          { label: "鐵砲隊", value: "射程延長；彈藥回復約 −1.33 秒（約 4.84 秒回滿）" },
         ],
       },
       {
@@ -237,7 +237,7 @@ export const RYUHA_GROUPS: GuideGroup[] = [
         name: "参の型　兵種攻城＋槍／劍強化",
         facts: [
           { label: "槍兵", value: "槍擊間隔縮短；命中時移速約 0.8 倍（約 1.25C）" },
-          { label: "劍豪", value: "可斬擊時間 2.5C→1.9C；彈開距離 ＋約 0.5 部隊" },
+          { label: "劍豪", value: "斬擊間隔約 −1.33 秒（約 4.74 秒後可再斬擊）；彈開距離 ＋約 0.5 部隊" },
         ],
       },
     ],

@@ -547,7 +547,7 @@ export const DATA_META = {
   gameVer: "3.5.0L",
   pack: "第６彈 古幻相剋の八象",
   gameDate: "2026-11-25",
-  dataDate: "2026-12-10",
+  dataDate: "2026-12-16",
   appVer: "1.1.6",
   appDate: "2026-11-28",
 } as const;
@@ -1946,10 +1946,9 @@ export function kokouTiers(card: Card): KokouTiers | null {
   const expected = max == null ? null : max + 1;
   const splitLabel = pickKokouSplitLabel(items, expected);
   const withDur = all.filter(
-    (e) =>
-      !skipKonshinLabel(e.label) || e.label.startsWith("効果時間") || isDurationEffectLabel(e.label),
+    (e) => !skipKonshinLabel(e.label) || e.label.startsWith("効果時間") || isDurationEffectLabel(e.label),
   );
-  const keepDur: CardEffect = { label: "__kokou_keep_dur__", value: "__kokou_keep_dur__" };
+  const keepDur = { label: "__kokou_keep_dur__", value: "__kokou_keep_dur__" };
   const firstIdx = splitLabel ? withDur.findIndex((e) => e.label === splitLabel) : 0;
   const shared = firstIdx > 0 ? withDur.slice(0, firstIdx) : [];
   const rest = withDur.slice(Math.max(firstIdx, 0));
@@ -1980,13 +1979,7 @@ export function kokouTiers(card: Card): KokouTiers | null {
       shared: effectRows(stripKokouMarks(shared), keepDur),
       extra: extra ? { title: "無友軍", rows: effectRows(stripKokouMarks(extra), keepDur) } : null,
       cols: [
-        {
-          id: "0-5",
-          title: "0–5劍",
-          swords: null,
-          highlight: false,
-          rows: effectRows(stripKokouMarks(groups[0] ?? []), keepDur),
-        },
+        { id: "0-5", title: "0–5劍", swords: null, highlight: false, rows: effectRows(stripKokouMarks(groups[0] ?? []), keepDur) },
         {
           id: "6",
           title: "6劍",
