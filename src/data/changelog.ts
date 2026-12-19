@@ -8,6 +8,14 @@ export type ChangelogEntry = {
 /** 更新日誌：改卡只寫「修改部份卡片資料」（同日一次）；加新卡先列武將名。唔寫技術細節。 */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-19",
+    title: "修改部份卡片資料",
+  },
+  {
+    date: "2026-12-17",
+    title: "修改部份卡片資料",
+  },
+  {
     date: "2026-12-16",
     title: "功能調整",
     features: ["卡片按編號排序，每個勢力先普通卡、之後EX、最後PL"],
