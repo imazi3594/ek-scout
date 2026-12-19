@@ -547,12 +547,33 @@ export const DATA_META = {
   gameVer: "3.6.0A",
   pack: "第６彈 古幻相剋の八象",
   gameDate: "2026-12-16",
-  dataDate: "2026-12-19",
-  appVer: "1.1.6",
-  appDate: "2026-11-28",
+  dataDate: "2026-12-20",
+  appVer: "1.1.7",
+  appDate: "2026-12-19",
 } as const;
 
 export const CARD_BY_ID: Record<string, Card> = Object.fromEntries(CARDS.map((c) => [c.id, c]));
+
+/** 預設列表：勢力順序，每勢力 ST → 編號卡 → EX → PL。顯示時用，唔改資料檔次序。 */
+export function compareCatalog(a: Card, b: Card): number {
+  const ca = COLORS.indexOf(a.color);
+  const cb = COLORS.indexOf(b.color);
+  const colorDiff = (ca < 0 ? 99 : ca) - (cb < 0 ? 99 : cb);
+  if (colorDiff) return colorDiff;
+  const [ga, na] = catalogRank(a.no);
+  const [gb, nb] = catalogRank(b.no);
+  if (ga !== gb) return ga - gb;
+  if (na !== nb) return na - nb;
+  return a.no.localeCompare(b.no, "ja");
+}
+
+function catalogRank(no: string): [number, number] {
+  if (no.startsWith("ST")) return [0, Number(no.slice(2))];
+  if (no.startsWith("EX")) return [2, Number(no.slice(2))];
+  if (no.startsWith("PL")) return [3, Number(no.slice(2))];
+  const digits = /(\d+)$/.exec(no);
+  return [1, digits ? Number(digits[1]) : 0];
+}
 
 export function skillById(id: number): SkillDef {
   return SKILLS[id] ?? SKILLS[0];
@@ -1894,10 +1915,15 @@ function parseKokouMax(desc: string): number | null {
 
 function pickKokouSplitLabel(items: CardEffect[], expected: number | null): string | null {
   const counts = new Map<string, number>();
-  for (const item of items) counts.set(item.label, (counts.get(item.label) ?? 0) + 1);
+  const firstAt = new Map<string, number>();
+  items.forEach((item, index) => {
+    counts.set(item.label, (counts.get(item.label) ?? 0) + 1);
+    if (!firstAt.has(item.label)) firstAt.set(item.label, index);
+  });
+  // 同次數時用資料出現次序，唔用字順。否則後半段效果（如投槍ダメージ）會搶先，令各劍武力錯位。
   const ranked = [...counts.entries()]
     .filter(([label]) => label !== "特殊効果")
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    .sort((a, b) => b[1] - a[1] || (firstAt.get(a[0]) ?? 0) - (firstAt.get(b[0]) ?? 0));
   if (expected) {
     const exact = ranked.find(([, n]) => n === expected);
     if (exact) return exact[0];
@@ -1933,15 +1959,20 @@ function stripKokouMarks(effects: CardEffect[]): CardEffect[] {
 
 export function kokouTiers(card: Card): KokouTiers | null {
   if (!isKokouCard(card)) return null;
-  const items = mainEffects(card).filter((e) => !skipKonshinLabel(e.label));
+  const all = mainEffects(card);
+  const items = all.filter((e) => !skipKonshinLabel(e.label));
   if (!items.length) return null;
 
   const max = parseKokouMax(card.stratDesc);
   const expected = max == null ? null : max + 1;
   const splitLabel = pickKokouSplitLabel(items, expected);
-  const firstIdx = splitLabel ? items.findIndex((e) => e.label === splitLabel) : 0;
-  const shared = firstIdx > 0 ? items.slice(0, firstIdx) : [];
-  const rest = items.slice(Math.max(firstIdx, 0));
+  const withDur = all.filter(
+    (e) => !skipKonshinLabel(e.label) || e.label.startsWith("効果時間") || isDurationEffectLabel(e.label),
+  );
+  const keepDur = { label: "__kokou_keep_dur__", value: "__kokou_keep_dur__" };
+  const firstIdx = splitLabel ? withDur.findIndex((e) => e.label === splitLabel) : 0;
+  const shared = firstIdx > 0 ? withDur.slice(0, firstIdx) : [];
+  const rest = withDur.slice(Math.max(firstIdx, 0));
   let groups = splitLabel ? splitRepeatingGroups(rest, splitLabel) : [rest];
 
   let extra: CardEffect[] | null = null;
@@ -1966,16 +1997,16 @@ export function kokouTiers(card: Card): KokouTiers | null {
     return {
       max: 6,
       note: "依發動時所持劍數（並非自行選擇消耗量）。",
-      shared: effectRows(stripKokouMarks(shared)),
-      extra: extra ? { title: "無友軍", rows: effectRows(stripKokouMarks(extra)) } : null,
+      shared: effectRows(stripKokouMarks(shared), keepDur),
+      extra: extra ? { title: "無友軍", rows: effectRows(stripKokouMarks(extra), keepDur) } : null,
       cols: [
-        { id: "0-5", title: "0–5劍", swords: null, highlight: false, rows: effectRows(stripKokouMarks(groups[0] ?? [])) },
+        { id: "0-5", title: "0–5劍", swords: null, highlight: false, rows: effectRows(stripKokouMarks(groups[0] ?? []), keepDur) },
         {
           id: "6",
           title: "6劍",
           swords: 6,
           highlight: true,
-          rows: effectRows(stripKokouMarks(groups.slice(1).flat())),
+          rows: effectRows(stripKokouMarks(groups.slice(1).flat()), keepDur),
         },
       ],
       specials,
@@ -1985,14 +2016,14 @@ export function kokouTiers(card: Card): KokouTiers | null {
   return {
     max,
     note: `琥煌槽最多 6 劍。發動時消耗 0–${max} 劍，消耗愈多效果愈強。`,
-    shared: effectRows(stripKokouMarks(shared)),
-    extra: extra ? { title: "無友軍", rows: effectRows(stripKokouMarks(extra)) } : null,
+    shared: effectRows(stripKokouMarks(shared), keepDur),
+    extra: extra ? { title: "無友軍", rows: effectRows(stripKokouMarks(extra), keepDur) } : null,
     cols: groups.map((group, i) => ({
       id: String(i),
       title: `${i}劍`,
       swords: i,
       highlight: i === groups.length - 1,
-      rows: effectRows(stripKokouMarks(group)),
+      rows: effectRows(stripKokouMarks(group), keepDur),
     })),
     specials,
   };
