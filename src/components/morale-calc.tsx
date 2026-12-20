@@ -13,7 +13,7 @@ const SCHOOLS: { kind: Kind; group: "士氣" | "琥煌"; side: "表" | "裏"; n:
   { kind: "max3", group: "士氣", side: "表", n: 3, label: "士氣・表・壱　最大＋3" },
   { kind: "gain", group: "士氣", side: "表", n: 1.25, label: "士氣・表・弐　＋1.25" },
   { kind: "speed125", group: "士氣", side: "表", n: 1.25, label: "士氣・表・参　速度×1.25" },
-  { kind: "speed166", group: "士氣", side: "裏", n: 1.66, label: "士氣・裏・弐　速度×1.66／12.5C" },
+  { kind: "speed166", group: "士氣", side: "裏", n: 1.5, label: "士氣・裏・弐　速度×1.5／12.5C" },
   { kind: "kokoGain", group: "琥煌", side: "表", n: 1, label: "琥煌・表・弐　＋1" },
   { kind: "kokoSpeed", group: "琥煌", side: "裏", n: 1.66, label: "琥煌・裏・弐　速度×1.66／12.5C" },
 ];
@@ -111,6 +111,7 @@ function simulate(
   let real = 0;
   let perm125 = false;
   let uraFrom: number | null = null;
+  let uraMul = 1;
   let extra = 0;
   let ready: number | null = null;
   const short = new Set<string>();
@@ -120,7 +121,7 @@ function simulate(
 
   const mulNow = () => {
     let next = perm125 ? 1.25 : 1;
-    if (uraFrom != null && cursor <= uraFrom && cursor > uraFrom - URA_MS) next = Math.max(next, 1.66);
+    if (uraFrom != null && cursor <= uraFrom && cursor > uraFrom - URA_MS) next = Math.max(next, uraMul);
     return next;
   };
 
@@ -214,7 +215,14 @@ function simulate(
     }
     if (act.kind === "max3") max = Math.min(15, round2(max + 3));
     if (act.kind === "speed125") perm125 = true;
-    if (act.kind === "speed166" || act.kind === "kokoSpeed") uraFrom = act.at;
+    if (act.kind === "speed166") {
+      uraFrom = act.at;
+      uraMul = 1.5;
+    }
+    if (act.kind === "kokoSpeed") {
+      uraFrom = act.at;
+      uraMul = 1.66;
+    }
   };
 
   note();

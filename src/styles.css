@@ -39,6 +39,14 @@
   --motion-fast: 250ms;
 }
 
+@layer utilities {
+  /* Buttons use 10% of the existing corner radius. Circular icon buttons stay round. */
+  button:not(.rounded-full),
+  [role="button"]:not(.rounded-full) {
+    border-radius: calc(var(--radius-md) * 0.1) !important;
+  }
+}
+
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;

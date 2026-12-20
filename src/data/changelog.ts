@@ -10,7 +10,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12-20",
     title: "功能更新",
-    features: ["新增近期新卡篩選鍵"],
+    features: ["新增近期新卡篩選鍵", "士氣計算器士氣・裏速度改為1.5倍"],
   },
   {
     date: "2026-12-20",

@@ -553,7 +553,7 @@ export function ScoutApp() {
 
   const resultLabel = recentOn || query.trim() || layerActive
     ? `${hits.length} 筆${recentOn ? "　近期新卡" : ""}${layerSummary ? `　${layerSummary}` : ""}`
-    : "";
+    : "未有篩選";
 
   function openCard(id: string) {
     select(id);
@@ -627,7 +627,7 @@ export function ScoutApp() {
           <div ref={pager.rootRef} className="tab-pager">
           <div ref={pager.trackRef} className="tab-track">
           <div className="tab-pane">
-            <div className="shrink-0 border-b border-border bg-bg/60 px-4 py-2.5 backdrop-blur-sm sm:px-6">
+            <div className="shrink-0 bg-bg/60 px-4 py-2.5 backdrop-blur-sm sm:px-6">
               <div className="relative z-30">
               <div className="flex items-center gap-2">
               <div className="relative min-w-0 flex-1">
@@ -707,12 +707,12 @@ export function ScoutApp() {
                   onClick={() => setRecentOn((on) => !on)}
                   className={cn(
                     "flex h-8 shrink-0 items-center rounded-md px-2.5 text-xs font-medium",
-                    recentOn ? "bg-faction-hi text-white" : "bg-[#3a322c] text-[#d4cec4]",
+                    recentOn ? "bg-faction-ko text-white" : "bg-[#3a322c] text-[#d4cec4]",
                   )}
                 >
                   近期新卡
                 </button>
-                <ResultMarquee text={resultLabel} />
+                <div className="min-w-0 flex-1" />
                 <button
                   type="button"
                   className="flex h-8 shrink-0 items-center rounded-md bg-faction-hi px-2.5 text-xs font-medium text-white"
@@ -720,6 +720,9 @@ export function ScoutApp() {
                 >
                   重設
                 </button>
+              </div>
+              <div className="mt-1 flex h-4 min-w-0">
+                <ResultMarquee text={resultLabel} />
               </div>
             </div>
 
