@@ -6,6 +6,7 @@ import {
   COLOR_BAR,
   COLORS,
   COSTS,
+  compareCatalog,
   formatCost,
   PERIODS,
   RARITIES,
@@ -18,6 +19,7 @@ import {
   type Card,
 } from "@/data/catalog";
 import { filterCards, searchCards } from "@/lib/search";
+import { recentNewCards } from "@/data/recent-cards";
 import { translateCat } from "@/data/translate";
 import { useScout } from "@/lib/store";
 import { Input } from "@/components/ui/input";
@@ -106,6 +108,7 @@ export function ScoutApp() {
   const [statMode, setStatMode] = useState(false);
   const [statReady, setStatReady] = useState(false);
   const [sorts, setSorts] = useState<SortRule[]>([]);
+  const [recentOn, setRecentOn] = useState(false);
   const [morePhase, setMorePhase] = useState<"closed" | "opening" | "open" | "closing">("closed");
   const [guideTopic, setGuideTopic] = useState<GuideTopic | null>(null);
   const [toolPage, setToolPage] = useState<ToolId | null>(null);
@@ -183,37 +186,18 @@ export function ScoutApp() {
 
   useEffect(() => {
     const sync = () => setBrowserOffline(navigator.onLine === false);
-    const UPDATE_AFTER_MS = 10_000;
-    const started = Date.now();
-    let checked = false;
-    let timer = 0;
-    const checkUpdate = () => {
-      if (import.meta.env.DEV || checked || !navigator.onLine || !("serviceWorker" in navigator)) return;
-      if (Date.now() - started < UPDATE_AFTER_MS) return;
-      checked = true;
-      void navigator.serviceWorker.ready.then((reg) => {
-        reg.active?.postMessage({ type: "revalidate", since: Date.now() - started });
-      });
-    };
     const onMessage = (event: MessageEvent) => {
       const type = event.data?.type;
+      if (type === "degraded") setLinkDown(true);
       if (type === "online" || type === "updated") setLinkDown(false);
-    };
-    timer = window.setTimeout(checkUpdate, UPDATE_AFTER_MS);
-    const onOnline = () => {
-      sync();
-      checkUpdate();
     };
     window.addEventListener("online", sync);
     window.addEventListener("offline", sync);
-    window.addEventListener("online", onOnline);
     navigator.serviceWorker?.addEventListener("message", onMessage);
     sync();
     return () => {
-      window.clearTimeout(timer);
       window.removeEventListener("online", sync);
       window.removeEventListener("offline", sync);
-      window.removeEventListener("online", onOnline);
       navigator.serviceWorker?.removeEventListener("message", onMessage);
     };
   }, []);
@@ -491,8 +475,14 @@ export function ScoutApp() {
 
   const hits = useMemo(() => {
     const q = query.trim();
-    if (!q && !layerActive) return [];
-    let list = q ? searchCards(q, 200).map((h) => h.card) : CARDS;
+    if (!q && !layerActive && !recentOn) return [];
+    const recent = recentOn ? recentNewCards() : null;
+    const recentIds = recent ? new Set(recent.map((card) => card.id)) : null;
+    let list = q
+      ? searchCards(q, recentOn ? 9999 : 200)
+          .map((h) => h.card)
+          .filter((card) => !recentIds || recentIds.has(card.id))
+      : (recent ?? CARDS);
     if (layerActive) list = filterCards(list, { colors, periods, units, skills, rarities, costs, stratCats, durMin, durMax, moraleMin, moraleMax });
     if (powerOn) list = list.filter((card) => card.power >= powerMin && card.power <= powerMax);
     if (intelOn) list = list.filter((card) => card.intel >= intelMin && card.intel <= intelMax);
@@ -508,9 +498,11 @@ export function ScoutApp() {
         }
         return a.no.localeCompare(b.no, "ja");
       });
+    } else if (!q) {
+      list = [...list].sort(compareCatalog);
     }
     return list;
-  }, [query, colors, periods, units, skills, rarities, costs, stratCats, durMin, durMax, moraleMin, moraleMax, powerMin, powerMax, intelMin, intelMax, layerActive, pickPower, pickIntel, sorts]);
+  }, [query, colors, periods, units, skills, rarities, costs, stratCats, durMin, durMax, moraleMin, moraleMax, powerMin, powerMax, intelMin, intelMax, layerActive, pickPower, pickIntel, sorts, recentOn]);
 
   const recentCards = useMemo(
     () => recents.map((id) => CARD_BY_ID[id]).filter(Boolean),
@@ -556,9 +548,12 @@ export function ScoutApp() {
     setPickIntel(null);
     setMorePhase("closed");
     setSorts([]);
+    setRecentOn(false);
   };
 
-  const resultLabel = query || layerActive ? `${hits.length} 筆${layerSummary ? `　${layerSummary}` : ""}` : "";
+  const resultLabel = recentOn || query.trim() || layerActive
+    ? `${hits.length} 筆${recentOn ? "　近期新卡" : ""}${layerSummary ? `　${layerSummary}` : ""}`
+    : "";
 
   function openCard(id: string) {
     select(id);
@@ -573,6 +568,10 @@ export function ScoutApp() {
     const card = list[Math.floor(Math.random() * list.length)];
     if (!card) return;
     openCard(card.id);
+  }
+
+  function openRecent() {
+    setRecentOn(true);
   }
 
   const pager = useTabScroller(tab, goTab);
@@ -702,6 +701,17 @@ export function ScoutApp() {
                   ) : null}
                   {moreFilters ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
                 </button>
+                <button
+                  type="button"
+                  aria-pressed={recentOn}
+                  onClick={() => setRecentOn((on) => !on)}
+                  className={cn(
+                    "flex h-8 shrink-0 items-center rounded-md px-2.5 text-xs font-medium",
+                    recentOn ? "bg-faction-hi text-white" : "bg-[#3a322c] text-[#d4cec4]",
+                  )}
+                >
+                  近期新卡
+                </button>
                 <ResultMarquee text={resultLabel} />
                 <button
                   type="button"
@@ -764,21 +774,32 @@ export function ScoutApp() {
             </div>
 
             <div className="relative min-h-0 flex-1">
-              {!query.trim() && !layerActive ? (
+              {!query.trim() && !layerActive && !recentOn ? (
                 <div className="px-6 pt-10 text-center">
                   <p className="text-sm leading-relaxed text-pretty text-muted">
                     可使用篩選，或輸入名稱、卡號、計略名或羅馬拼音的其中一字即可極速搜查。按右上方「武知」可切換武力知力篩選。
                   </p>
                   <div className="mt-5 flex flex-col items-center">
-                    <button
-                      type="button"
-                      className="inline-flex h-10 items-center gap-1.5 rounded-md bg-surface-2 px-4 text-sm text-fg"
-                      onClick={openRandom}
-                      aria-label="隨機一張卡"
-                    >
-                      <Dices className="size-4" />
-                      隨機一張
-                    </button>
+                    <div className="flex items-center justify-center gap-3">
+                      <button
+                        type="button"
+                        className="inline-flex h-10 items-center gap-1.5 rounded-md bg-surface-2 px-4 text-sm text-fg"
+                        onClick={openRandom}
+                        aria-label="隨機一張卡"
+                      >
+                        <Dices className="size-4" />
+                        隨機一張
+                      </button>
+                      <button
+                        type="button"
+                        className="inline-flex h-10 items-center gap-1.5 rounded-md bg-surface-2 px-4 text-sm text-fg"
+                        onClick={openRecent}
+                        aria-label="近期新卡"
+                      >
+                        <Clock className="size-4" />
+                        近期新卡
+                      </button>
+                    </div>
                     {webBrowse ? (
                       <>
                         <button

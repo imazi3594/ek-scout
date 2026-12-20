@@ -9,6 +9,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12-20",
+    title: "功能更新",
+    features: ["新增近期新卡篩選鍵"],
+  },
+  {
+    date: "2026-12-20",
     title: "修改部份卡片資料",
   },
   {
