@@ -8,6 +8,10 @@ export type ChangelogEntry = {
 /** 更新日誌：改卡只寫「修改部份卡片資料」（同日一次）；加新卡先列武將名。唔寫技術細節。 */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-21",
+    title: "修改部份卡片資料",
+  },
+  {
     date: "2026-12-20",
     title: "功能更新",
     features: ["新增近期新卡篩選鍵", "士氣計算器士氣・裏速度改為1.5倍"],
