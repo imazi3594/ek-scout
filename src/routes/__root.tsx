@@ -107,7 +107,7 @@ export const Route = createRootRoute({
           <script
             dangerouslySetInnerHTML={{
               __html:
-                'if("serviceWorker"in navigator){navigator.serviceWorker.register("/sw.js",{scope:"/",updateViaCache:"none"})}',
+                'if("serviceWorker"in navigator){navigator.serviceWorker.register("/sw.js?v=13",{scope:"/",updateViaCache:"none"})}',
             }}
           />
         ) : null}
