@@ -59,6 +59,50 @@
   [role="button"].chamfer-lg {
     --chamfer: 1rem;
   }
+
+  /* Selected inset ring is clipped at the chamfer. Restore those two cuts. */
+  button.ring-inset,
+  [role="button"].ring-inset,
+  button.border-accent {
+    position: relative;
+  }
+
+  button.ring-inset::before,
+  button.ring-inset::after,
+  [role="button"].ring-inset::before,
+  [role="button"].ring-inset::after,
+  button.border-accent::after {
+    content: "";
+    position: absolute;
+    z-index: 5;
+    pointer-events: none;
+    height: 2px;
+    width: calc(var(--chamfer) * 1.414);
+    background: var(--tw-ring-color, var(--color-fg));
+  }
+
+  button.ring-inset::before,
+  [role="button"].ring-inset::before {
+    top: var(--chamfer);
+    left: 0;
+    transform-origin: 0 50%;
+    transform: rotate(-45deg);
+  }
+
+  button.ring-inset::after,
+  [role="button"].ring-inset::after,
+  button.border-accent::after {
+    right: 0;
+    bottom: var(--chamfer);
+    transform-origin: 100% 50%;
+    transform: rotate(-45deg);
+    background: var(--tw-ring-color, var(--color-accent));
+  }
+
+  button.ring-inset::after,
+  [role="button"].ring-inset::after {
+    background: var(--tw-ring-color, var(--color-fg));
+  }
 }
 
 @layer base {
