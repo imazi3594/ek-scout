@@ -40,10 +40,24 @@
 }
 
 @layer utilities {
-  /* Buttons use 10% of the existing corner radius. Circular icon buttons stay round. */
+  /* Chamfer top-left and bottom-right. Circular icon buttons stay round. */
   button:not(.rounded-full),
   [role="button"]:not(.rounded-full) {
-    border-radius: calc(var(--radius-md) * 0.1) !important;
+    --chamfer: 0.4rem;
+    border-radius: 0 !important;
+    clip-path: polygon(
+      var(--chamfer) 0,
+      100% 0,
+      100% calc(100% - var(--chamfer)),
+      calc(100% - var(--chamfer)) 100%,
+      0 100%,
+      0 var(--chamfer)
+    );
+  }
+
+  button.chamfer-lg,
+  [role="button"].chamfer-lg {
+    --chamfer: 1rem;
   }
 }
 

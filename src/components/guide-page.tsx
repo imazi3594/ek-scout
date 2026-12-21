@@ -50,6 +50,26 @@ function DeckBannerCount() {
   return <DeckCountBadge count={count} />;
 }
 
+/** Stroke that follows the top-left / bottom-right chamfer. clip-path removes the real border. */
+function ChamferFrame({ color }: { color: string }) {
+  return (
+    <span className="pointer-events-none absolute inset-0 z-40" aria-hidden>
+      <span className="absolute top-0 right-0 left-4 h-0.5" style={{ background: color }} />
+      <span className="absolute top-0 right-0 bottom-4 w-0.5" style={{ background: color }} />
+      <span className="absolute right-4 bottom-0 left-0 h-0.5" style={{ background: color }} />
+      <span className="absolute top-4 bottom-0 left-0 w-0.5" style={{ background: color }} />
+      <span
+        className="absolute left-0 h-0.5 w-[1.414rem]"
+        style={{ top: "1rem", background: color, transformOrigin: "0 50%", transform: "rotate(-45deg)" }}
+      />
+      <span
+        className="absolute right-0 h-0.5 w-[1.414rem]"
+        style={{ bottom: "1rem", background: color, transformOrigin: "100% 50%", transform: "rotate(-45deg)" }}
+      />
+    </span>
+  );
+}
+
 export function ToolsPage({
   page,
   onPage,
@@ -72,7 +92,7 @@ export function ToolsPage({
         <button
           type="button"
           onClick={() => onPage("deck")}
-          className="relative block w-full overflow-hidden rounded-none border-2 border-[#c6a15a] text-left"
+          className="chamfer-lg relative block w-full overflow-hidden rounded-none text-left"
         >
           <span className="absolute top-3 right-3 z-10">
             <DeckBannerCount />
@@ -98,11 +118,12 @@ export function ToolsPage({
             <span className="ml-1 font-display text-xl leading-none tabular-nums text-[#f4efe4]">9</span>
             <span className="text-[10px] leading-none text-[#c6a15a]">Cost</span>
           </div>
+          <ChamferFrame color="#c6a15a" />
         </button>
         <button
           type="button"
           onClick={() => onPage("siege")}
-          className="mt-3 block w-full overflow-hidden rounded-none border-2 border-[#ea580c] text-left"
+          className="chamfer-lg relative mt-3 block w-full overflow-hidden rounded-none text-left"
         >
           <div className="flex h-2.5 items-end gap-1 bg-[#2a160e] px-1" aria-hidden>
             {Array.from({ length: 14 }, (_, i) => (
@@ -123,11 +144,12 @@ export function ToolsPage({
               <path fill="#fbbf24" opacity="0.75" d="M0 48V36C20 36 28 28 46 32C62 36 74 26 92 32C108 38 122 42 140 34C158 28 172 32 190 38C208 42 222 28 240 34C258 40 274 34 292 30C310 26 326 36 344 32C362 28 380 36 400 32V48Z" />
             </svg>
           </div>
+          <ChamferFrame color="#ea580c" />
         </button>
         <button
           type="button"
           onClick={() => onPage("morale")}
-          className="mt-3 block w-full overflow-hidden rounded-none border-2 border-[#f6e7c1] text-left"
+          className="chamfer-lg relative mt-3 block w-full overflow-hidden rounded-none text-left"
         >
           <div className="flex h-2.5 items-end justify-between bg-[#120e0a] px-2" aria-hidden>
             {Array.from({ length: 21 }, (_, i) => (
@@ -166,6 +188,7 @@ export function ToolsPage({
               />
             ))}
           </div>
+          <ChamferFrame color="#f6e7c1" />
         </button>
       </div>
     );
