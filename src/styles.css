@@ -103,6 +103,164 @@
   [role="button"].ring-inset::after {
     background: var(--tw-ring-color, var(--color-fg));
   }
+
+  /* Tab underline must stay one straight line. Chamfer cuts the bottom-right. */
+  button.tab-btn,
+  [role="button"].tab-btn {
+    clip-path: none !important;
+  }
+
+  button.tab-btn::before,
+  button.tab-btn::after {
+    content: none;
+    display: none;
+  }
+
+  /* Folder tabs must meet the board on a straight edge. Chamfer leaves black wedges. */
+  button.folder-tab,
+  .folder-board {
+    clip-path: none !important;
+  }
+
+  button.folder-tab {
+    border-radius: 0.7rem 0.7rem 0 0 !important;
+  }
+
+  .folder-board {
+    border-radius: 0 0 0.9rem 0.9rem !important;
+  }
+
+  /* Card detail panels: same top-left / bottom-right chamfer as buttons. */
+  .panel-chamfer {
+    --chamfer: 0.85rem;
+    border-radius: 0;
+    clip-path: polygon(
+      var(--chamfer) 0,
+      100% 0,
+      100% calc(100% - var(--chamfer)),
+      calc(100% - var(--chamfer)) 100%,
+      0 100%,
+      0 var(--chamfer)
+    );
+  }
+
+  /* Boxed layout: cards, rows, fields, sheets. Full-bleed chrome and circles stay put. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  textarea,
+  select,
+  .list-row,
+  .rounded-sm:not(.rounded-full),
+  .rounded-md:not(.rounded-full),
+  .rounded-lg:not(.rounded-full),
+  .rounded-xl:not(.rounded-full),
+  .rounded-2xl:not(.rounded-full),
+  .rounded-3xl:not(.rounded-full),
+  .rounded-t-lg:not(.rounded-full),
+  .rounded-t-xl:not(.rounded-full),
+  .rounded-b-xl:not(.rounded-full) {
+    --chamfer: 0.5rem;
+    border-radius: 0 !important;
+    clip-path: polygon(
+      var(--chamfer) 0,
+      100% 0,
+      100% calc(100% - var(--chamfer)),
+      calc(100% - var(--chamfer)) 100%,
+      0 100%,
+      0 var(--chamfer)
+    );
+  }
+
+  .rounded-sm:not(.rounded-full),
+  .list-row {
+    --chamfer: 0.32rem;
+  }
+
+  .rounded-lg:not(.rounded-full),
+  .rounded-t-lg:not(.rounded-full) {
+    --chamfer: 0.7rem;
+  }
+
+  .rounded-xl:not(.rounded-full),
+  .rounded-2xl:not(.rounded-full),
+  .rounded-3xl:not(.rounded-full),
+  .rounded-t-xl:not(.rounded-full),
+  .rounded-b-xl:not(.rounded-full) {
+    --chamfer: 0.9rem;
+  }
+
+  /* Keep the 1px frame continuous across the two diagonal cuts. */
+  .panel-chamfer:not(.absolute):not(.fixed),
+  .rounded-sm.border:not(button):not([role="button"]):not(.absolute):not(.fixed),
+  .rounded-md.border:not(button):not([role="button"]):not(.absolute):not(.fixed),
+  .rounded-lg.border:not(button):not([role="button"]):not(.absolute):not(.fixed),
+  .rounded-xl.border:not(button):not([role="button"]):not(.absolute):not(.fixed),
+  .rounded-2xl.border:not(button):not([role="button"]):not(.absolute):not(.fixed),
+  .rounded-3xl.border:not(button):not([role="button"]):not(.absolute):not(.fixed) {
+    position: relative;
+    --chamfer-line: var(--color-border);
+  }
+
+  .panel-chamfer,
+  .border-white\/10 {
+    --chamfer-line: rgb(255 255 255 / 0.1);
+  }
+
+  .border-cost\/35 {
+    --chamfer-line: rgb(226 193 90 / 0.35);
+  }
+
+  .border-black {
+    --chamfer-line: #000;
+  }
+
+  .panel-chamfer::before,
+  .panel-chamfer::after,
+  .rounded-sm.border:not(button):not([role="button"])::before,
+  .rounded-sm.border:not(button):not([role="button"])::after,
+  .rounded-md.border:not(button):not([role="button"])::before,
+  .rounded-md.border:not(button):not([role="button"])::after,
+  .rounded-lg.border:not(button):not([role="button"])::before,
+  .rounded-lg.border:not(button):not([role="button"])::after,
+  .rounded-xl.border:not(button):not([role="button"])::before,
+  .rounded-xl.border:not(button):not([role="button"])::after,
+  .rounded-2xl.border:not(button):not([role="button"])::before,
+  .rounded-2xl.border:not(button):not([role="button"])::after,
+  .rounded-3xl.border:not(button):not([role="button"])::before,
+  .rounded-3xl.border:not(button):not([role="button"])::after {
+    content: "";
+    position: absolute;
+    z-index: 6;
+    pointer-events: none;
+    height: 1px;
+    width: calc(var(--chamfer) * 1.414213562);
+    background: var(--chamfer-line);
+  }
+
+  .panel-chamfer::before,
+  .rounded-sm.border:not(button):not([role="button"])::before,
+  .rounded-md.border:not(button):not([role="button"])::before,
+  .rounded-lg.border:not(button):not([role="button"])::before,
+  .rounded-xl.border:not(button):not([role="button"])::before,
+  .rounded-2xl.border:not(button):not([role="button"])::before,
+  .rounded-3xl.border:not(button):not([role="button"])::before {
+    top: var(--chamfer);
+    left: 0;
+    transform-origin: 0 0;
+    transform: rotate(-45deg);
+  }
+
+  .panel-chamfer::after,
+  .rounded-sm.border:not(button):not([role="button"])::after,
+  .rounded-md.border:not(button):not([role="button"])::after,
+  .rounded-lg.border:not(button):not([role="button"])::after,
+  .rounded-xl.border:not(button):not([role="button"])::after,
+  .rounded-2xl.border:not(button):not([role="button"])::after,
+  .rounded-3xl.border:not(button):not([role="button"])::after {
+    top: calc(100% - var(--chamfer));
+    left: 100%;
+    transform-origin: 0 0;
+    transform: rotate(135deg);
+  }
 }
 
 @layer base {
@@ -282,12 +440,48 @@
 }
 
 .card-frame {
-  padding: 5px;
+  --frame: 5px;
+  padding: var(--frame);
   background: var(--card-rim);
 }
 
 .card-frame-body {
+  --chamfer: 1.5rem;
+  position: relative;
   box-shadow: inset 0 0 0 1px var(--card-line);
+  clip-path: polygon(
+    var(--chamfer) 0,
+    100% 0,
+    100% calc(100% - var(--chamfer)),
+    calc(100% - var(--chamfer)) 100%,
+    0 100%,
+    0 var(--chamfer)
+  );
+}
+
+.card-frame-body::before,
+.card-frame-body::after {
+  content: "";
+  position: absolute;
+  z-index: 30;
+  pointer-events: none;
+  height: 1px;
+  width: calc(var(--chamfer) * 1.414213562);
+  background: var(--card-line);
+}
+
+.card-frame-body::before {
+  top: var(--chamfer);
+  left: 0;
+  transform-origin: 0 0;
+  transform: rotate(-45deg);
+}
+
+.card-frame-body::after {
+  top: calc(100% - var(--chamfer));
+  left: 100%;
+  transform-origin: 0 0;
+  transform: rotate(135deg);
 }
 
 .card-frame-n {

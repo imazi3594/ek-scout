@@ -100,7 +100,7 @@ export function CardIdentity({ card, compact }: { card: Card; compact?: boolean 
   }
 
   return (
-    <section className="relative overflow-hidden rounded-lg border border-white/10 bg-black/35">
+    <section className="panel-chamfer relative overflow-hidden border border-white/10 bg-black/35">
       <div className={cn("absolute inset-y-0 left-0 w-1", COLOR_BAR[card.color])} aria-hidden />
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 p-3 pl-4">
         <p className="flex flex-wrap items-center gap-1.5 text-xs">

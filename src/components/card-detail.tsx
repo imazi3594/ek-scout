@@ -110,13 +110,13 @@ export function CardDetail({ card }: { card: Card }) {
     <div className="flex flex-col gap-3 pb-8">
       <CardIdentity card={card} />
 
-      <section className="rounded-lg border border-white/10 bg-black/35 p-4">
+      <section className="panel-chamfer border border-white/10 bg-black/35 p-4">
         <StratTitle card={card} />
         {desc ? <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-pretty text-fg">{desc}</p> : null}
       </section>
 
       {hasData ? (
-        <section className="rounded-lg border border-white/10 bg-black/35 p-4">
+        <section className="panel-chamfer border border-white/10 bg-black/35 p-4">
           <div className="flex items-baseline justify-between gap-3">
             <p className="shrink-0 text-xs text-faint">時長</p>
             <p className="min-w-0 text-right font-display text-3xl tabular-nums leading-tight text-fg">
@@ -312,7 +312,7 @@ function tankenOwnsChart(tanken: Tanken) {
 function TankenBox({ tanken, href, chart }: { tanken: Tanken; href?: string; chart?: DamageChart | null }) {
   const rows = chart ? tanken.rows.filter((row) => !isDamagePlaceholder(row)) : tanken.rows;
   return (
-    <section className="rounded-lg border border-white/10 bg-black/35 p-4">
+    <section className="panel-chamfer border border-white/10 bg-black/35 p-4">
       <p className="text-xs text-faint">短計</p>
       <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="font-display text-xl leading-tight text-fg">{tanken.name}</span>
@@ -327,7 +327,7 @@ function TankenBox({ tanken, href, chart }: { tanken: Tanken; href?: string; cha
 
 function SpecialBox({ block, href }: { block: SpecialBlock; href?: string }) {
   return (
-    <section className="rounded-lg border border-white/10 bg-black/35 p-4">
+    <section className="panel-chamfer border border-white/10 bg-black/35 p-4">
       <p className="text-xs text-faint">特殊效果</p>
       <ul className="mt-3 space-y-1.5">
         {block.items.map((item) => (

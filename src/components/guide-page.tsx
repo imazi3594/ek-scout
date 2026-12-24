@@ -613,7 +613,7 @@ function FolderBoard({
               type="button"
               onClick={() => onPick(tab.id)}
               className={cn(
-                "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-t-lg px-0.5 font-medium leading-none",
+                "folder-tab relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-t-lg px-0.5 font-medium leading-none",
                 on ? "z-10 -mb-px h-11 text-xs" : "h-8 text-[11px] opacity-75",
               )}
               style={{ backgroundColor: tab.bg, color: tab.fg }}
@@ -624,7 +624,7 @@ function FolderBoard({
           );
         })}
       </div>
-      <div className="rounded-b-xl px-3 py-4" style={open ? { backgroundColor: open.bg, color: open.fg } : undefined}>
+      <div className="folder-board rounded-b-xl px-3 py-4" style={open ? { backgroundColor: open.bg, color: open.fg } : undefined}>
         {children}
       </div>
     </div>
