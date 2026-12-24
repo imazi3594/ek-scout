@@ -109,6 +109,7 @@ export function ScoutApp() {
   const [statReady, setStatReady] = useState(false);
   const [sorts, setSorts] = useState<SortRule[]>([]);
   const [recentOn, setRecentOn] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [morePhase, setMorePhase] = useState<"closed" | "opening" | "open" | "closing">("closed");
   const [guideTopic, setGuideTopic] = useState<GuideTopic | null>(null);
   const [toolPage, setToolPage] = useState<ToolId | null>(null);
@@ -151,6 +152,10 @@ export function ScoutApp() {
   }, [morePhase]);
 
   const moreFilters = morePhase === "opening" || morePhase === "open";
+  useEffect(() => {
+    if (!searchOpen) return;
+    inputRef.current?.focus();
+  }, [searchOpen]);
   function toggleStat() {
     setStatMode((on) => !on);
   }
@@ -549,6 +554,7 @@ export function ScoutApp() {
     setMorePhase("closed");
     setSorts([]);
     setRecentOn(false);
+    setSearchOpen(false);
   };
 
   const resultLabel = recentOn || query.trim() || layerActive
@@ -570,17 +576,13 @@ export function ScoutApp() {
     openCard(card.id);
   }
 
-  function openRecent() {
-    setRecentOn(true);
-  }
-
   const pager = useTabScroller(tab, goTab);
 
   return (
     <div className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-bg text-fg">
       {offline ? (
         <p className="relative z-[80] shrink-0 border-b border-red-950 bg-red-800 px-4 pt-[max(0.35rem,env(safe-area-inset-top))] pb-1.5 text-center text-xs text-white">
-          {browserOffline ? "離線模式　已儲存的資料仍可查閱" : "網絡不穩，已用已儲存的資料"}
+          已切換為離線模式
         </p>
       ) : null}
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -628,72 +630,19 @@ export function ScoutApp() {
           <div ref={pager.trackRef} className="tab-track">
           <div className="tab-pane">
             <div className="shrink-0 bg-bg/60 px-4 py-2.5 backdrop-blur-sm sm:px-6">
-              <div className="relative z-30">
+              <div className="mb-1 flex h-4 min-w-0">
+                <ResultMarquee text={resultLabel} />
+              </div>
               <div className="flex items-center gap-2">
-              <div className="relative min-w-0 flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
-                <Input
-                  ref={inputRef}
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      inputRef.current?.blur();
-                    }
-                  }}
-                  type="search"
-                  enterKeyHint="search"
-                  inputMode="search"
-                  placeholder="織田信長、蒼173、指揮…"
-                  className="pl-10 pr-10 [&::-webkit-search-cancel-button]:hidden"
-                  autoComplete="off"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  aria-label="搜尋武將"
-                  suppressHydrationWarning
-                />
-                {query ? (
-                  <button
-                    type="button"
-                    className="absolute right-1.5 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-md text-muted hover:text-fg"
-                    onClick={() => {
-                      setQuery("");
-                      inputRef.current?.focus();
-                    }}
-                    aria-label="清除"
-                  >
-                    <X className="size-4" />
-                  </button>
-                ) : null}
-              </div>
-              <div className="relative shrink-0">
-              <button
-                type="button"
-                aria-pressed={statMode}
-                aria-label={statMode ? "切換到成本和兵種" : "切換到武力知力"}
-                onClick={toggleStat}
-                className="mode-flip size-12"
-              >
-                <span className={cn("mode-flip-inner", statMode && "is-flipped", !statReady && "is-instant")}>
-                  <span className="mode-face rounded-md bg-[#3a322c] text-[#d4cec4]">
-                    <StatMark />
-                  </span>
-                  <span className="mode-face mode-face-back rounded-md bg-[#3a322c] text-[#d4cec4]">
-                    <CostUnitMark />
-                  </span>
-                </span>
-              </button>
-              </div>
-              </div>
-              </div>
-
-              <div className="mt-2 flex items-center gap-2">
                 <button
                   type="button"
-                  className="flex h-8 shrink-0 items-center gap-0.5 rounded-md bg-[#3a322c] px-2.5 text-xs font-medium text-[#d4cec4]"
+                  className={cn(
+                    "flex h-8 shrink-0 items-center gap-0.5 rounded-md px-2.5 text-xs font-medium",
+                    moreFilters ? "bg-faction-ko text-white" : "bg-[#3a322c] text-[#d4cec4]",
+                  )}
                   onClick={toggleMoreFilters}
                   aria-expanded={moreFilters}
+                  aria-pressed={moreFilters}
                 >
                   進階篩選
                   {periods.length + skills.length + rarities.length + stratCats.length + (durOn ? 1 : 0) + (moraleOn ? 1 : 0) + (powerOn ? 1 : 0) + (intelOn ? 1 : 0) + (sorts.length ? 1 : 0) ? (
@@ -712,6 +661,30 @@ export function ScoutApp() {
                 >
                   近期新卡
                 </button>
+                <button
+                  type="button"
+                  aria-pressed={statMode}
+                  aria-label={statMode ? "切換到成本和兵種" : "切換到武力知力"}
+                  onClick={toggleStat}
+                  className={cn(
+                    "flex h-8 shrink-0 items-center rounded-md px-2.5 text-xs font-medium",
+                    statMode ? "bg-faction-ko text-white" : "bg-[#3a322c] text-[#d4cec4]",
+                  )}
+                >
+                  武知
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={searchOpen}
+                  aria-label={searchOpen ? "關閉搜索" : "打開搜索"}
+                  onClick={() => setSearchOpen((on) => !on)}
+                  className={cn(
+                    "flex h-8 shrink-0 items-center rounded-md px-2.5 text-xs font-medium",
+                    searchOpen ? "bg-faction-ko text-white" : "bg-[#3a322c] text-[#d4cec4]",
+                  )}
+                >
+                  搜索
+                </button>
                 <div className="min-w-0 flex-1" />
                 <button
                   type="button"
@@ -721,15 +694,50 @@ export function ScoutApp() {
                   重設
                 </button>
               </div>
-              <div className="mt-1 flex h-4 min-w-0">
-                <ResultMarquee text={resultLabel} />
-              </div>
+              {searchOpen ? (
+                <div className="relative mt-2">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
+                  <Input
+                    ref={inputRef}
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        inputRef.current?.blur();
+                      }
+                    }}
+                    type="search"
+                    enterKeyHint="search"
+                    inputMode="search"
+                    placeholder="織田信長、蒼173、指揮…"
+                    className="h-9 pl-9 pr-9 text-sm [&::-webkit-search-cancel-button]:hidden"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    aria-label="搜尋武將"
+                    suppressHydrationWarning
+                  />
+                  {query ? (
+                    <button
+                      type="button"
+                      className="absolute right-1 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center text-muted"
+                      onClick={() => {
+                        setQuery("");
+                        inputRef.current?.focus();
+                      }}
+                      aria-label="清除"
+                    >
+                      <X className="size-4" />
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
 
             <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
             <div className="shrink-0 border-b border-border bg-bg/60 px-4 pb-2.5 sm:px-6">
               <div className="flex flex-col gap-1">
-                <FilterRule label="勢力" />
                 <ChipGrid
                   cols="grid-cols-7"
                   items={COLORS.map((c) => ({
@@ -743,7 +751,6 @@ export function ScoutApp() {
                 />
                 <div className="grid">
                   <div className={cn("col-start-1 row-start-1 flex flex-col gap-1", statMode && "invisible")} aria-hidden={statMode} inert={statMode}>
-                    <FilterRule label="成本" />
                     <ChipGrid
                       cols="grid-cols-7"
                       items={COSTS.map((c) => ({
@@ -756,7 +763,6 @@ export function ScoutApp() {
                         toggle: () => toggle(costs, c, setCosts),
                       }))}
                     />
-                    <FilterRule label="兵種" />
                     <ChipGrid
                       cols="grid-cols-5"
                       items={UNITS.map((u) => ({
@@ -780,7 +786,7 @@ export function ScoutApp() {
               {!query.trim() && !layerActive && !recentOn ? (
                 <div className="px-6 pt-10 text-center">
                   <p className="text-sm leading-relaxed text-pretty text-muted">
-                    可使用篩選，或輸入名稱、卡號、計略名或羅馬拼音的其中一字即可極速搜查。按右上方「武知」可切換武力知力篩選。
+                    可使用篩選查找武將。按「武知」可切換武力知力篩選。
                   </p>
                   <div className="mt-5 flex flex-col items-center">
                     <div className="flex items-center justify-center gap-3">
@@ -792,15 +798,6 @@ export function ScoutApp() {
                       >
                         <Dices className="size-4" />
                         隨機一張
-                      </button>
-                      <button
-                        type="button"
-                        className="inline-flex h-10 items-center gap-1.5 rounded-md bg-surface-2 px-4 text-sm text-fg"
-                        onClick={openRecent}
-                        aria-label="近期新卡"
-                      >
-                        <Clock className="size-4" />
-                        近期新卡
                       </button>
                     </div>
                     {webBrowse ? (
@@ -1322,7 +1319,7 @@ function TabBtn({
       type="button"
       onClick={() => setTab(id)}
       className={cn(
-        "relative flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 border-b-2 px-1.5 text-sm sm:h-11 sm:flex-none sm:px-3",
+        "tab-btn relative flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 border-b-2 px-1.5 text-sm sm:h-11 sm:flex-none sm:px-3",
         active ? "border-accent text-fg" : "border-transparent text-muted hover:text-fg",
       )}
     >
@@ -1330,24 +1327,6 @@ function TabBtn({
       {label}
       {id === "tools" ? <ToolsDeckBadge /> : null}
     </button>
-  );
-}
-
-function StatMark() {
-  return (
-    <span className="grid leading-none" aria-hidden>
-      <span className="text-[13px] font-semibold text-[#e07070]">武</span>
-      <span className="-mt-px text-[13px] font-semibold text-[#7aa2e3]">知</span>
-    </span>
-  );
-}
-
-function CostUnitMark() {
-  return (
-    <span className="flex items-center gap-1" aria-hidden>
-      <CostPips cost={4} small stacked />
-      <UnitIcon unit="槍兵" className="size-5" />
-    </span>
   );
 }
 
@@ -1369,13 +1348,6 @@ function StatPick({
   const power = tone === "power";
   return (
     <div className={cn("flex h-full min-h-0 flex-col rounded-md px-1.5 py-1.5", power ? "bg-[#3a1818]/80 ring-1 ring-[#b41e22]/40" : "bg-[#152038]/80 ring-1 ring-[#1e3c8a]/55")}>
-      <div className="mb-1 flex items-center gap-2">
-        <span className={cn("shrink-0 text-xs", power ? "text-[#e07070]" : "text-[#7aa2e3]")}>
-          {label}
-          {value != null ? ` ${value}` : ""}
-        </span>
-        <span className={cn("h-px min-w-4 flex-1", power ? "bg-[#b41e22]/50" : "bg-[#1e3c8a]/70")} aria-hidden />
-      </div>
       <div className="grid min-h-0 flex-1 grid-cols-4 grid-rows-3 gap-1">
         {Array.from({ length: 12 }, (_, index) => {
           const n = index + 1;
@@ -1388,7 +1360,7 @@ function StatPick({
               aria-pressed={on}
               onClick={() => onChange(on ? null : n)}
               className={cn(
-                "flex h-full min-h-8 items-center justify-center rounded-sm text-sm tabular-nums",
+                "flex h-full min-h-0 items-center justify-center rounded-sm text-sm tabular-nums",
                 on
                   ? power
                     ? "bg-faction-hi text-white"

@@ -9,6 +9,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12-23",
+    title: "新增武將資料",
+    cards: ["諏訪頼重", "海野幸康", "小笠原貞宗", "北条時行"],
+  },
+  {
+    date: "2026-12-23",
     title: "修改部份卡片資料",
   },
   {

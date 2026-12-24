@@ -99,6 +99,10 @@ export const RECENT_CARD_NOS = [
   "EX230",
   "EX231",
   "EX232",
+  "PL133",
+  "PL134",
+  "PL135",
+  "PL136",
 ] as const;
 
 const BY_NO = new Map(CARDS.map((card) => [card.no, card]));
