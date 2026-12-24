@@ -419,9 +419,11 @@ export function filterCards(
     periods: string[];
     units: string[];
     skills: number[];
+    skillMode?: "or" | "and";
     rarities: string[];
     costs: number[];
     stratCats?: string[];
+    stratMode?: "or" | "and";
     durMin?: number;
     durMax?: number;
     moraleMin?: number;
@@ -436,8 +438,17 @@ export function filterCards(
     if (filters.units.length && !filters.units.includes(c.unit)) return false;
     if (filters.rarities.length && !filters.rarities.includes(c.rarity)) return false;
     if (filters.costs.length && !filters.costs.includes(c.cost)) return false;
-    if (filters.skills.length && !filters.skills.some((id) => c.skills.includes(id))) return false;
-    if (filters.stratCats?.length && !filters.stratCats.some((cat) => (c.stratCats ?? []).includes(cat))) return false;
+    if (filters.skills.length) {
+      const has = (id: number) => c.skills.includes(id);
+      const hit = filters.skillMode === "and" ? filters.skills.every(has) : filters.skills.some(has);
+      if (!hit) return false;
+    }
+    if (filters.stratCats?.length) {
+      const cats = c.stratCats ?? [];
+      const has = (cat: string) => cats.includes(cat);
+      const hit = filters.stratMode === "and" ? filters.stratCats.every(has) : filters.stratCats.some(has);
+      if (!hit) return false;
+    }
     if (durOn) {
       const dur = baseDurationC(c);
       if (dur == null || dur < filters.durMin! || dur > filters.durMax!) return false;

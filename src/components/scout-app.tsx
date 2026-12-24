@@ -92,8 +92,10 @@ export function ScoutApp() {
   const [periods, setPeriods] = useState<string[]>([]);
   const [units, setUnits] = useState<string[]>([]);
   const [skills, setSkills] = useState<number[]>([]);
+  const [skillMode, setSkillMode] = useState<"or" | "and">("or");
   const [rarities, setRarities] = useState<string[]>([]);
   const [stratCats, setStratCats] = useState<string[]>([]);
+  const [stratMode, setStratMode] = useState<"or" | "and">("or");
   const [costs, setCosts] = useState<number[]>([]);
   const [durMin, setDurMin] = useState(DUR_LO);
   const [durMax, setDurMax] = useState(DUR_HI);
@@ -125,13 +127,15 @@ export function ScoutApp() {
 
   useEffect(() => {
     setStatMode(localStorage.getItem("ek-stat-mode") === "1");
+    setSearchOpen(localStorage.getItem("ek-search-open") === "1");
     const id = requestAnimationFrame(() => setStatReady(true));
     return () => cancelAnimationFrame(id);
   }, []);
   useEffect(() => {
     if (!statReady) return;
     localStorage.setItem("ek-stat-mode", statMode ? "1" : "0");
-  }, [statMode, statReady]);
+    localStorage.setItem("ek-search-open", searchOpen ? "1" : "0");
+  }, [statMode, searchOpen, statReady]);
 
   useEffect(() => {
     if (morePhase !== "opening") return;
@@ -152,10 +156,15 @@ export function ScoutApp() {
   }, [morePhase]);
 
   const moreFilters = morePhase === "opening" || morePhase === "open";
+  const filterUiReady = useRef(false);
   useEffect(() => {
-    if (!searchOpen) return;
-    inputRef.current?.focus();
-  }, [searchOpen]);
+    if (!statReady) return;
+    if (!filterUiReady.current) {
+      filterUiReady.current = true;
+      return;
+    }
+    if (searchOpen) inputRef.current?.focus();
+  }, [searchOpen, statReady]);
   function toggleStat() {
     setStatMode((on) => !on);
   }
@@ -488,7 +497,7 @@ export function ScoutApp() {
           .map((h) => h.card)
           .filter((card) => !recentIds || recentIds.has(card.id))
       : (recent ?? CARDS);
-    if (layerActive) list = filterCards(list, { colors, periods, units, skills, rarities, costs, stratCats, durMin, durMax, moraleMin, moraleMax });
+    if (layerActive) list = filterCards(list, { colors, periods, units, skills, skillMode, rarities, costs, stratCats, stratMode, durMin, durMax, moraleMin, moraleMax });
     if (powerOn) list = list.filter((card) => card.power >= powerMin && card.power <= powerMax);
     if (intelOn) list = list.filter((card) => card.intel >= intelMin && card.intel <= intelMax);
     if (pickPower != null) list = list.filter((card) => card.power === pickPower);
@@ -507,7 +516,7 @@ export function ScoutApp() {
       list = [...list].sort(compareCatalog);
     }
     return list;
-  }, [query, colors, periods, units, skills, rarities, costs, stratCats, durMin, durMax, moraleMin, moraleMax, powerMin, powerMax, intelMin, intelMax, layerActive, pickPower, pickIntel, sorts, recentOn]);
+  }, [query, colors, periods, units, skills, skillMode, rarities, costs, stratCats, stratMode, durMin, durMax, moraleMin, moraleMax, powerMin, powerMax, intelMin, intelMax, layerActive, pickPower, pickIntel, sorts, recentOn]);
 
   const recentCards = useMemo(
     () => recents.map((id) => CARD_BY_ID[id]).filter(Boolean),
@@ -519,8 +528,8 @@ export function ScoutApp() {
     costs.length ? costs.map(formatCost).join("/") + " Cost" : null,
     units.length ? units.map((u) => UNIT_SHORT[u as keyof typeof UNIT_SHORT] ?? u).join(" ") : null,
     periods.length ? periods.join(" ") : null,
-    skills.length ? skills.map((id) => SKILLS.find((skill) => skill.id === id)?.name).filter(Boolean).join(" ") : null,
-    stratCats.length ? stratCats.map((cat) => translateCat(cat)).join(" ") : null,
+    skills.length ? skills.map((id) => SKILLS.find((skill) => skill.id === id)?.name).filter(Boolean).join(skillMode === "and" ? " + " : " ") : null,
+    stratCats.length ? stratCats.map((cat) => translateCat(cat)).join(stratMode === "and" ? " + " : " ") : null,
     rarities.length ? rarities.join(" ") : null,
     durOn ? `${durMin}–${durMax}C` : null,
     moraleOn ? `士氣 ${moraleMin}–${moraleMax}` : null,
@@ -539,8 +548,10 @@ export function ScoutApp() {
     setUnits([]);
     setPeriods([]);
     setSkills([]);
+    setSkillMode("or");
     setRarities([]);
     setStratCats([]);
+    setStratMode("or");
     setDurMin(DUR_LO);
     setDurMax(DUR_HI);
     setMoraleMin(MORALE_LO);
@@ -901,7 +912,7 @@ export function ScoutApp() {
                         toggle: () => toggle(periods, p, setPeriods),
                       }))}
                     />
-                    <FilterRule label="特技" />
+                    <FilterRule label="特技" extra={<MatchToggle value={skillMode} onChange={setSkillMode} />} />
                     <ChipGrid
                       cols="grid-cols-7"
                       items={SKILLS.map((s) => ({
@@ -914,7 +925,7 @@ export function ScoutApp() {
                         toggle: () => toggle(skills, s.id, setSkills),
                       }))}
                     />
-                    <FilterRule label="計略類型" />
+                    <FilterRule label="計略類型" extra={<MatchToggle value={stratMode} onChange={setStratMode} />} />
                     <ChipGrid
                       cols="grid-cols-5"
                       items={STRAT_CATS.map((cat) => ({
@@ -1597,12 +1608,34 @@ function MoraleRange({
   );
 }
 
-function FilterRule({ label }: { label: string }) {
+function FilterRule({ label, extra }: { label: string; extra?: ReactNode }) {
   return (
     <div className="flex items-center gap-2 pt-1.5 first:pt-0">
       <span className="shrink-0 text-xs text-faint">{label}</span>
+      {extra}
       <span className="h-px min-w-4 flex-1 bg-border" aria-hidden />
     </div>
+  );
+}
+
+function MatchToggle({ value, onChange }: { value: "or" | "and"; onChange: (next: "or" | "and") => void }) {
+  return (
+    <span className="flex shrink-0 items-center gap-1">
+      {(["or", "and"] as const).map((mode) => (
+        <button
+          key={mode}
+          type="button"
+          aria-pressed={value === mode}
+          onClick={() => onChange(mode)}
+          className={cn(
+            "flex h-6 items-center rounded-md px-2 text-[11px] font-medium",
+            value === mode ? "bg-faction-ko text-white" : "bg-[#3a322c] text-[#d4cec4]",
+          )}
+        >
+          {mode}
+        </button>
+      ))}
+    </span>
   );
 }
 
