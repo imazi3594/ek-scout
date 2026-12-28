@@ -16,11 +16,13 @@ export const CardHitRow = memo(function CardHitRow({
   active,
   onOpen,
   warn,
+  onToggleDeck,
 }: {
   card: Card;
   active: boolean;
   onOpen: (id: string) => void;
   warn?: boolean;
+  onToggleDeck?: (id: string) => void;
 }) {
   const dur = formatStratDuration(card);
   return (
@@ -60,12 +62,12 @@ export const CardHitRow = memo(function CardHitRow({
           </div>
         </div>
       </button>
-      <DeckToggle card={card} />
+      <DeckToggle card={card} onToggleDeck={onToggleDeck} />
     </div>
   );
 });
 
-function DeckToggle({ card }: { card: Card }) {
+function DeckToggle({ card, onToggleDeck }: { card: Card; onToggleDeck?: (id: string) => void }) {
   const inDeck = useScout((s) => s.deck.includes(card.id));
   return (
     <button
@@ -76,7 +78,13 @@ function DeckToggle({ card }: { card: Card }) {
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        useScout.getState().toggleDeck(card.id);
+        if (onToggleDeck) {
+          onToggleDeck(card.id);
+          return;
+        }
+        const state = useScout.getState();
+        if (state.deck.includes(card.id)) state.removeDeck(card.id);
+        else state.toggleDeck(card.id);
       }}
       className={cn(
         "my-0.5 flex w-11 shrink-0 items-center justify-center rounded-md text-xs font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",

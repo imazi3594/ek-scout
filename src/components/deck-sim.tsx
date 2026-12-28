@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft } from "lucide-react";
 import {
   CARD_BY_ID,
@@ -27,10 +27,29 @@ export function DeckSim({
   onBrowse: () => void;
   onOpenCard: (id: string) => void;
 }) {
-  const ids = useScout((s) => s.deck);
+  const storeIds = useScout((s) => s.deck);
   const selectedId = useScout((s) => s.selectedId);
   const clearDeck = useScout((s) => s.clearDeck);
   const [askClear, setAskClear] = useState(false);
+  const [pendingIds, setPendingIds] = useState<string[] | null>(null);
+  const pendingRef = useRef<string[] | null>(null);
+  const ids = pendingIds ?? storeIds;
+  useEffect(() => {
+    const pending = pendingRef.current;
+    if (!pending) return;
+    if (pending.length === storeIds.length && pending.every((id, index) => id === storeIds[index])) {
+      pendingRef.current = null;
+      setPendingIds(null);
+    }
+  }, [storeIds]);
+  const removeFromDeck = useCallback((id: string) => {
+    setPendingIds((current) => {
+      const next = (current ?? useScout.getState().deck).filter((item) => item !== id);
+      pendingRef.current = next;
+      return next;
+    });
+    requestAnimationFrame(() => useScout.getState().removeDeck(id));
+  }, []);
   const cards = useMemo(
     () => ids.map((id) => CARD_BY_ID[id]).filter((card): card is Card => Boolean(card)),
     [ids],
@@ -191,6 +210,7 @@ export function DeckSim({
                       active={card.id === selectedId}
                       warn={duplicateNames.has(card.name)}
                       onOpen={onOpenCard}
+                      onToggleDeck={removeFromDeck}
                     />
                   </div>
                 </li>
@@ -226,6 +246,8 @@ export function DeckSim({
               <button
                 type="button"
                 onClick={() => {
+                  pendingRef.current = null;
+                  setPendingIds(null);
                   clearDeck();
                   setAskClear(false);
                 }}

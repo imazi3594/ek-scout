@@ -38,6 +38,61 @@ import { restoreTextSelect } from "@/lib/text-select";
 import type { GuideTopic } from "@/data/guide";
 
 const StableCardDetail = memo(CardDetail);
+const HIT_ROW_H = 56;
+
+const VirtualCardList = memo(function VirtualCardList({
+  cards,
+  selectedId,
+  onOpen,
+}: {
+  cards: Card[];
+  selectedId: string | null;
+  onOpen: (id: string) => void;
+}) {
+  const ref = useRef<HTMLUListElement>(null);
+  const [windowed, setWindowed] = useState({ start: 0, end: 16 });
+  const update = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const start = Math.max(0, Math.floor(el.scrollTop / HIT_ROW_H) - 6);
+    const end = Math.min(cards.length, start + Math.ceil(el.clientHeight / HIT_ROW_H) + 12);
+    setWindowed((prev) => (prev.start === start && prev.end === end ? prev : { start, end }));
+  }, [cards.length]);
+
+  useEffect(() => {
+    update();
+    const el = ref.current;
+    if (!el) return;
+    el.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+  }, [update]);
+
+  const listKey = `${cards.length}:${cards[0]?.id ?? ""}:${cards[cards.length - 1]?.id ?? ""}`;
+  useEffect(() => {
+    const el = ref.current;
+    if (el) el.scrollTop = 0;
+    setWindowed({ start: 0, end: 16 });
+  }, [listKey]);
+
+  const start = Math.min(windowed.start, cards.length);
+  const end = Math.max(start, Math.min(windowed.end, cards.length));
+  return (
+    <ul ref={ref} className="h-full overflow-y-auto overscroll-contain px-2 py-2 sm:px-4">
+      <li style={{ height: start * HIT_ROW_H }} aria-hidden />
+      {cards.slice(start, end).map((card) => (
+        <li key={card.id}>
+          <CardHitRow card={card} active={card.id === selectedId} onOpen={onOpen} />
+        </li>
+      ))}
+      <li style={{ height: Math.max(0, cards.length - end) * HIT_ROW_H }} aria-hidden />
+    </ul>
+  );
+});
 
 initInstallCapture();
 
@@ -184,6 +239,21 @@ export function ScoutApp() {
   const lastBack = useRef(0);
   const [exitHint, setExitHint] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const releaseTimer = useRef(0);
+  function hideSheetNow() {
+    const el = sheetRef.current;
+    if (!el) return;
+    el.style.contentVisibility = "hidden";
+    el.style.pointerEvents = "none";
+  }
+  function releaseCard() {
+    window.clearTimeout(releaseTimer.current);
+    releaseTimer.current = window.setTimeout(() => {
+      setSheetOpen(false);
+      select(null);
+    }, 48);
+  }
   const [browserOffline, setBrowserOffline] = useState(() => typeof navigator !== "undefined" && navigator.onLine === false);
   const [linkDown, setLinkDown] = useState(false);
   const offline = browserOffline || linkDown;
@@ -251,59 +321,68 @@ export function ScoutApp() {
     history.pushState(next, "");
   }
 
+  function closeCard() {
+    hideSheetNow();
+    releaseCard();
+    const cur = history.state as Hist | null;
+    if (cur?.v === "card") history.back();
+  }
+
   function applyHist(state: Hist | null) {
     const s = state ?? { v: "home" as const };
     setToolPage(s.v === "tool" ? s.id : s.v === "guide" && s.topic === "siege" ? "siege" : null);
     setAboutOpen(s.v === "about");
     setChangelogOpen(s.v === "changelog");
     if (s.v === "about" || s.v === "changelog") {
-      setSheetOpen(false);
+      hideSheetNow();
+      releaseCard();
       return;
     }
     if (s.v === "skills") {
       setTab("skills");
       setGuideTopic(null);
-      setSheetOpen(false);
-      select(null);
+      hideSheetNow();
+      releaseCard();
       return;
     }
     if (s.v === "guide") {
       if (s.topic === "siege") {
         setTab("tools");
         setGuideTopic(null);
-        setSheetOpen(false);
-        select(null);
+        hideSheetNow();
+        releaseCard();
         return;
       }
       setTab("skills");
       setGuideTopic(s.topic);
-      setSheetOpen(false);
-      select(null);
+      hideSheetNow();
+      releaseCard();
       return;
     }
     if (s.v === "recents") {
       setTab("recents");
       setGuideTopic(null);
-      setSheetOpen(false);
-      select(null);
+      hideSheetNow();
+      releaseCard();
       return;
     }
     if (s.v === "tools" || s.v === "tool") {
       setTab("tools");
       setGuideTopic(null);
-      setSheetOpen(false);
-      select(null);
+      hideSheetNow();
+      releaseCard();
       return;
     }
     setTab("search");
     setGuideTopic(null);
     if (s.v === "card") {
+      window.clearTimeout(releaseTimer.current);
       select(s.id);
       setSheetOpen(true);
       return;
     }
-    setSheetOpen(false);
-    select(null);
+    hideSheetNow();
+    releaseCard();
   }
 
   const applyHistRef = useRef(applyHist);
@@ -333,13 +412,12 @@ export function ScoutApp() {
         return;
       }
       if ((next === "search" || next === "recents") && selectedId) {
+        hideSheetNow();
+        releaseCard();
         const cur = history.state as Hist | null;
         if (cur?.v === "card") history.back();
-        else {
-          setSheetOpen(false);
-          select(null);
-          pushView(next === "recents" ? { v: "recents" } : { v: "home" });
-        }
+        else pushView(next === "recents" ? { v: "recents" } : { v: "home" });
+        return;
       }
       return;
     }
@@ -352,7 +430,10 @@ export function ScoutApp() {
     if (next !== "tools") setToolPage(null);
     const dest = histOf(next, null, next === "skills" ? guideTopic : null, next === "tools" ? toolPage : null);
     if (cur?.v === "card" || cur?.v === "about" || cur?.v === "changelog") {
-      if (cur.v === "card") select(null);
+      if (cur.v === "card") {
+        hideSheetNow();
+        releaseCard();
+      }
       history.replaceState(dest, "");
       return;
     }
@@ -566,6 +647,7 @@ export function ScoutApp() {
     setSorts([]);
     setRecentOn(false);
     setSearchOpen(false);
+    setStatMode(false);
   };
 
   const resultLabel = recentOn || query.trim() || layerActive
@@ -828,18 +910,12 @@ export function ScoutApp() {
                     ) : null}
                   </div>
                 </div>
-              ) : (
+              ) : !hits.length ? (
                 <ul className="h-full overflow-y-auto overscroll-contain px-2 py-2 sm:px-4">
-                  {!hits.length ? (
-                    <li className="px-3 py-16 text-center text-sm text-muted">找不到。請改篩選或卡號（蒼173）。</li>
-                  ) : (
-                    hits.map((card) => (
-                      <li key={card.id}>
-                        <CardHitRow card={card} active={card.id === selectedId} onOpen={openHit} />
-                      </li>
-                    ))
-                  )}
+                  <li className="px-3 py-16 text-center text-sm text-muted">找不到。請改篩選或卡號（蒼173）。</li>
                 </ul>
+              ) : (
+                <VirtualCardList cards={hits} selectedId={selectedId} onOpen={openHit} />
               )}
             </div>
             {morePhase !== "closed" ? (
@@ -1014,19 +1090,12 @@ export function ScoutApp() {
       <DeckToast />
 
       {sheetOpen && selected && (tab === "search" || tab === "recents" || tab === "tools") ? (
-        <div className={cn("card-frame absolute inset-0 z-50 flex min-h-0 flex-col lg:hidden", `card-frame-${selected.rarity.toLowerCase()}`)}>
+        <div ref={sheetRef} className={cn("card-frame absolute inset-0 z-50 flex min-h-0 flex-col lg:hidden", `card-frame-${selected.rarity.toLowerCase()}`)}>
           <div className="card-frame-body relative flex min-h-0 flex-1 flex-col overflow-hidden bg-bg">
           <CardThemeBackdrop card={selected} />
           <button
             type="button"
-            onClick={() => {
-              const cur = history.state as Hist | null;
-              if (cur?.v === "card") history.back();
-              else {
-                setSheetOpen(false);
-                select(null);
-              }
-            }}
+            onClick={closeCard}
             className="absolute right-0 top-[env(safe-area-inset-top)] z-20 flex size-16 items-start justify-end pt-0.5 pr-0.5 text-[#8a847c]"
             aria-label="關閉"
           >
