@@ -1270,5 +1270,53 @@
         "melee": false
       }
     ]
+  },
+  "黄074": {
+    "stat": "武力",
+    "base": 12,
+    "rows": [
+      {
+        "label": "傷害",
+        "coef": 15.0,
+        "fixed": 20.0,
+        "melee": false
+      }
+    ]
+  },
+  "黄081": {
+    "stat": "知力",
+    "base": 4,
+    "rows": [
+      {
+        "label": "傷害",
+        "coef": 15.0,
+        "fixed": 10.0,
+        "melee": false
+      }
+    ]
+  },
+  "PL136": {
+    "stat": "武力",
+    "base": 8,
+    "rows": [
+      {
+        "label": "傷害",
+        "coef": 5.0,
+        "fixed": 20.0,
+        "melee": false
+      }
+    ]
+  },
+  "EX225": {
+    "stat": "武力",
+    "base": 16,
+    "rows": [
+      {
+        "label": "傷害",
+        "coef": 5.0,
+        "fixed": 7.0,
+        "melee": false
+      }
+    ]
   }
 }

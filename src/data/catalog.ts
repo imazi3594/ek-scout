@@ -1,4 +1,5 @@
 import raw from "./cards.json";
+import { OFFICIAL_CODE_BY_NO } from "./official-codes";
 import { isDurationEffectLabel, translateArea, translateCat, translateDesc, translateLabel, translateValue } from "./translate";
 
 export type Rarity = "N" | "R" | "SR" | "ER";
@@ -547,7 +548,7 @@ export const DATA_META = {
   gameVer: "3.6.0A",
   pack: "第６彈 古幻相剋の八象",
   gameDate: "2026-12-16",
-  dataDate: "2026-12-23",
+  dataDate: "2026-12-27",
   appVer: "1.1.9",
   appDate: "2026-12-20",
 } as const;
@@ -584,7 +585,7 @@ export function thumbUrl(card: Card): string {
 }
 
 export function officialUrl(card: Card): string {
-  return `https://eiketsu-taisen.net/datalist/?s=general&c=${card.id}`;
+  return `https://eiketsu-taisen.net/datalist/?s=general&c=${OFFICIAL_CODE_BY_NO[card.no] ?? card.id}`;
 }
 
 export function formatCost(n: number): string {
@@ -2288,8 +2289,32 @@ function tankenEffectIndex(effects: CardEffect[]): number {
   return start;
 }
 
+function isTankenMark(label: string): boolean {
+  return label.startsWith("◆短計");
+}
+
+/** ◆短計 標記才分段。沒有標記的卡維持原本短計分欄。標記本身不顯示。 */
+function splitMarkedTanken(effects: CardEffect[]): { main: CardEffect[]; groups: CardEffect[][] } | null {
+  if (!effects.some((effect) => isTankenMark(effect.label))) return null;
+  const main: CardEffect[] = [];
+  const groups: CardEffect[][] = [];
+  let current: CardEffect[] | null = null;
+  for (const effect of effects) {
+    if (isTankenMark(effect.label)) {
+      current = [];
+      groups.push(current);
+      continue;
+    }
+    if (current) current.push(effect);
+    else main.push(effect);
+  }
+  return { main, groups };
+}
+
 function mainEffects(card: Card): CardEffect[] {
   const effects = card.effects ?? [];
+  const marked = splitMarkedTanken(effects);
+  if (marked) return marked.main;
   if (!parseTankenBlocks(card.stratDesc ?? "").blocks.length) return effects;
   const idx = tankenEffectIndex(effects);
   return idx >= 0 ? effects.slice(0, idx) : effects;
@@ -2319,6 +2344,15 @@ export function cardTanken(card: Card): Tanken[] {
   const { blocks } = parseTankenBlocks(card.stratDesc ?? "");
   if (!blocks.length) return [];
   const effects = card.effects ?? [];
+  const marked = splitMarkedTanken(effects);
+  if (marked) {
+    return blocks.map((block, i) => ({
+      name: block.name,
+      cost: block.cost,
+      text: translateDesc(block.text),
+      rows: tankenRows(marked.groups[i] ?? []),
+    }));
+  }
   const idx = tankenEffectIndex(effects);
   const fx = idx >= 0 ? effects.slice(idx) : [];
   return blocks.map((block, i) => ({
