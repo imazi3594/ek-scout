@@ -591,6 +591,11 @@
     overflow: hidden;
   }
 
+  .list-row {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 3.5rem;
+  }
+
   /* Inactive tabs stay mounted. Skip their layout and paint until they slide into view. */
   .tab-pane[data-cull] {
     content-visibility: hidden;

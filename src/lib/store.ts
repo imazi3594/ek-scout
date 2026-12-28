@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
 import { CARD_BY_ID, type Card } from "@/data/catalog";
 import { applyDeckToggle, sanitizeDeck, type DeckNoteTone } from "@/lib/deck";
 
@@ -45,6 +45,37 @@ function idsFrom(value: unknown): string[] {
   return value.filter((id): id is string => typeof id === "string").slice(0, MAX_RECENT);
 }
 
+/** localStorage.setItem blocks the Android WebView. Batch deck writes so 移除 paints first. */
+function deferredLocalStorage() {
+  let timer = 0;
+  let pending: { name: string; value: string } | null = null;
+  const flush = () => {
+    if (!pending) return;
+    const next = pending;
+    pending = null;
+    localStorage.setItem(next.name, next.value);
+  };
+  if (typeof window !== "undefined") {
+    window.addEventListener("pagehide", flush);
+    window.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") flush();
+    });
+  }
+  return {
+    getItem: (name: string) => localStorage.getItem(name),
+    setItem: (name: string, value: string) => {
+      pending = { name, value };
+      window.clearTimeout(timer);
+      timer = window.setTimeout(flush, 250);
+    },
+    removeItem: (name: string) => {
+      window.clearTimeout(timer);
+      pending = null;
+      localStorage.removeItem(name);
+    },
+  };
+}
+
 export const useScout = create<ScoutState>()(
   persist(
     (set, get) => ({
@@ -75,11 +106,9 @@ export const useScout = create<ScoutState>()(
         });
       },
       removeDeck: (id) => {
-        set({
-          deck: cardsFromIds(get().deck)
-            .filter((card) => card.id !== id)
-            .map((card) => card.id),
-        });
+        const deck = get().deck;
+        if (!deck.includes(id)) return;
+        set({ deck: deck.filter((item) => item !== id) });
       },
       clearDeck: () => set({ deck: [] }),
       clearDeckNote: (key) => {
@@ -89,6 +118,7 @@ export const useScout = create<ScoutState>()(
     {
       name: "eiketsu-scout",
       skipHydration: true,
+      storage: createJSONStorage(deferredLocalStorage),
       partialize: (s) => ({
         recents: s.recents,
         deck: s.deck,
