@@ -548,7 +548,7 @@ export const DATA_META = {
   gameVer: "3.6.0A",
   pack: "第６彈 古幻相剋の八象",
   gameDate: "2026-12-16",
-  dataDate: "2026-12-27",
+  dataDate: "2026-12-29",
   appVer: "1.1.9",
   appDate: "2026-12-20",
 } as const;

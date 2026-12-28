@@ -1318,5 +1318,29 @@
         "melee": false
       }
     ]
+  },
+  "碧182": {
+    "stat": "知力",
+    "base": 7,
+    "rows": [
+      {
+        "label": "傷害",
+        "coef": 35,
+        "fixed": 25,
+        "melee": false
+      }
+    ]
+  },
+  "琥124": {
+    "stat": "武力",
+    "base": 6,
+    "rows": [
+      {
+        "label": "傷害",
+        "coef": 20,
+        "fixed": 20,
+        "melee": false
+      }
+    ]
   }
 }
